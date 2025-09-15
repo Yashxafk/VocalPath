@@ -11,11 +11,21 @@ let db = null;
 // Initialize Firebase Admin SDK
 if (!admin.apps.length) {
   try {
-    if (!serviceAccountPath) {
-      throw new Error('FIREBASE_CREDENTIALS_PATH not found in .env file');
-    }
+    let serviceAccount;
     
-    const serviceAccount = require(path.resolve(serviceAccountPath));
+    // Check if service account is provided as JSON string (for Vercel)
+    if (process.env.FIREBASE_SERVICE_ACCOUNT) {
+      try {
+        serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
+      } catch (parseError) {
+        throw new Error('Invalid FIREBASE_SERVICE_ACCOUNT JSON format');
+      }
+    } else if (serviceAccountPath) {
+      // Use file-based credentials (for local development)
+      serviceAccount = require(path.resolve(serviceAccountPath));
+    } else {
+      throw new Error('Firebase credentials not configured. Set either FIREBASE_SERVICE_ACCOUNT or FIREBASE_CREDENTIALS_PATH');
+    }
     
     admin.initializeApp({
       credential: admin.credential.cert(serviceAccount)
